@@ -82,7 +82,7 @@ python build/make_build_dir.py \
     --out_dir=data/en
 ```
 
-Chunker binaries can be downloaded from http://opennlp.sourceforge.net/models-1.5/.
+Chunker binaries were published at http://opennlp.sourceforge.net/models-1.5/, which is no longer online. The same files are on Maven Central, declared under the Apache License 2.0: `en-token.bin`, `en-pos-maxent.bin` and `en-chunker.bin` are inside the 1.5 jars of `edu.washington.cs.knowitall:opennlp-tokenize-models`, `opennlp-postag-models` and `opennlp-chunk-models`.
 
 #### German
 
