@@ -1,20 +1,20 @@
-use clap::Clap;
+use clap::Parser;
 use fs_err as fs;
 use nlprule::compile::{compile, Error};
 use std::io::BufWriter;
 use std::path::PathBuf;
 
-#[derive(clap::Clap)]
+#[derive(Parser)]
 #[clap(
     version = env!("CARGO_PKG_VERSION"),
     author = "Benjamin Minixhofer <bminixhofer@gmail.com>"
 )]
 pub struct BuildOptions {
-    #[clap(long, parse(from_os_str))]
+    #[clap(long)]
     pub build_dir: PathBuf,
-    #[clap(long, parse(from_os_str))]
+    #[clap(long)]
     pub tokenizer_out: PathBuf,
-    #[clap(long, parse(from_os_str))]
+    #[clap(long)]
     pub rules_out: PathBuf,
 }
 
