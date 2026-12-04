@@ -60,7 +60,7 @@ impl Tagger {
 
             for line in reader.lines() {
                 let line = line?;
-                if line.starts_with('#') {
+                if line.starts_with('#') || line.trim().is_empty() {
                     continue;
                 }
 
