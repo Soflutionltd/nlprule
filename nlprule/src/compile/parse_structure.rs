@@ -1,4 +1,4 @@
-use std::{ops::Range, sync::Arc};
+use std::{collections::HashMap, ops::Range, sync::Arc};
 
 use super::{structure, Error};
 use crate::{tokenizer::tag::Tagger, types::*};
@@ -374,15 +374,115 @@ fn parse_token(
     Ok(parts)
 }
 
+/// Builds the source tag mask and the target tags of a `match` that re-inflects a word.
+///
+/// With `postag_replace`, a reading whose tag matches `postag` is inflected to the tags matching
+/// `postag` applied as a substitution to that tag (as LanguageTool does). Without it, any reading
+/// is inflected to the tags matching `postag`.
+fn pos_replacer_parts(
+    postag: &str,
+    is_regex: bool,
+    replace: Option<&str>,
+    info: &mut BuildInfo,
+) -> Result<(PosMatcher, Vec<Vec<PosIdInt>>), Error> {
+    let tag_store = info.tagger().tag_store();
+    let n_tags = tag_store.len();
+    let tags: Vec<(String, PosIdInt)> = tag_store
+        .iter()
+        .map(|(tag, id)| (tag.clone(), *id))
+        .collect();
+
+    let matching = |pattern: &str, as_regex: bool| -> Result<Vec<PosIdInt>, Error> {
+        if as_regex {
+            let regex = Regex::from_java_regex(pattern, true, true)?;
+            Ok(tags
+                .iter()
+                .filter(|(tag, _)| regex.is_match(tag))
+                .map(|(_, id)| *id)
+                .collect())
+        } else {
+            Ok(tags
+                .iter()
+                .filter(|(tag, _)| tag == pattern)
+                .map(|(_, id)| *id)
+                .collect())
+        }
+    };
+
+    let mut mask = vec![false; n_tags];
+    let mut targets: Vec<Vec<PosIdInt>> = vec![Vec::new(); n_tags];
+
+    match replace {
+        None => {
+            let shared = matching(postag, is_regex)?;
+            for (_, id) in &tags {
+                mask[id.value() as usize] = true;
+                targets[id.value() as usize] = shared.clone();
+            }
+        }
+        Some(replace) => {
+            let source = if is_regex {
+                Some(Regex::from_java_regex(postag, true, true)?)
+            } else {
+                None
+            };
+            let mut cache: HashMap<String, Vec<PosIdInt>> = HashMap::new();
+
+            for (tag, id) in &tags {
+                let target_pattern = match &source {
+                    Some(regex) => match regex.captures(tag) {
+                        Some(captures) => substitute_groups(replace, &captures),
+                        None => continue,
+                    },
+                    None if tag == postag => replace.to_string(),
+                    None => continue,
+                };
+
+                let found = match cache.get(&target_pattern) {
+                    Some(found) => found.clone(),
+                    None => {
+                        let found = matching(&target_pattern, is_regex)?;
+                        cache.insert(target_pattern, found.clone());
+                        found
+                    }
+                };
+
+                mask[id.value() as usize] = true;
+                targets[id.value() as usize] = found;
+            }
+        }
+    }
+
+    Ok((PosMatcher { mask }, targets))
+}
+
+/// Replaces the Java style `$1` group references of `replacement` with the captured text.
+fn substitute_groups(replacement: &str, captures: &crate::utils::regex::Captures) -> String {
+    let mut out = String::with_capacity(replacement.len());
+    let mut chars = replacement.chars().peekable();
+
+    while let Some(c) = chars.next() {
+        if c == '$' && chars.peek().is_some_and(char::is_ascii_digit) {
+            let mut index = 0usize;
+            while let Some(digit) = chars.peek().and_then(|d| d.to_digit(10)) {
+                index = index * 10 + digit as usize;
+                chars.next();
+            }
+            if let Some(group) = captures.get(index) {
+                out.push_str(group.as_str());
+            }
+        } else {
+            out.push(c);
+        }
+    }
+
+    out
+}
+
 fn parse_match(m: structure::Match, engine: &Engine, info: &mut BuildInfo) -> Result<Match, Error> {
-    if m.postag.is_some()
-        || m.postag_regex.is_some()
-        || m.postag_replace.is_some()
-        || m.text.is_some()
-    {
-        // this would need a fully functional PosReplacer to work
+    if m.text.is_some() {
         return Err(Error::Unimplemented(
-            "postag, postag_regex, postag_replace and text in `match` are not implemented.".into(),
+            "text in `match` is not implemented.".into(),
         ));
     }
 
@@ -409,17 +509,14 @@ fn parse_match(m: structure::Match, engine: &Engine, info: &mut BuildInfo) -> Re
             ));
         }
 
-        let matcher = match m.postag_regex.as_deref() {
-            Some("yes") => {
-                let regex = Regex::from_java_regex(&postag, true, false)?;
-                Matcher::new_regex(regex, false, true)
-            }
-            None => Matcher::new_string(either::Left(postag), false, false, true),
+        let is_regex = match m.postag_regex.as_deref() {
+            Some("yes") => true,
+            None => false,
             x => panic!("unknown postag_regex value {:?}", x),
         };
-        Some(PosReplacer {
-            matcher: PosMatcher::new(matcher, info),
-        })
+        let (matcher, targets) =
+            pos_replacer_parts(&postag, is_regex, m.postag_replace.as_deref(), info)?;
+        Some(PosReplacer { matcher, targets })
     } else {
         None
     };

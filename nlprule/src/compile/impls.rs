@@ -100,7 +100,24 @@ impl Tagger {
         // add language specific special tags
         tag_store.extend(lang_options.extra_tags.iter().map(|x| x.as_str()));
 
-        let lines = Tagger::get_lines(paths, remove_paths)?;
+        let mut lines = Tagger::get_lines(paths, remove_paths)?;
+
+        if lang_options.apostrophe_variants {
+            let variants: Vec<_> = lines
+                .iter()
+                .filter_map(|(word, inflection, tag)| {
+                    let variant = if word.contains('\'') {
+                        word.replace('\'', "’")
+                    } else if word.contains('’') {
+                        word.replace('’', "'")
+                    } else {
+                        return None;
+                    };
+                    Some((variant, inflection.clone(), tag.clone()))
+                })
+                .collect();
+            lines.extend(variants);
+        }
 
         let punct = "!\"#$%&\\'()*+,-./:;<=>?@[\\]^_`{|}~";
         for i in 0..punct.len() {
@@ -162,11 +179,15 @@ impl Tagger {
             }
         }
 
+        let tags = WordIdMap(tags);
+        let inflections = Tagger::build_inflections(&tags, word_store.len());
+
         Ok(Tagger {
-            tags: WordIdMap(tags),
+            tags,
             word_store,
             tag_store,
             lang_options,
+            inflections,
         })
     }
 }

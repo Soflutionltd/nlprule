@@ -72,6 +72,10 @@ pub(crate) struct TokenizerLangOptions {
     /// Extra language-specific Regexes of which the matches will *not* be split into multiple tokens.
     #[serde(default)]
     pub extra_join_regexes: Vec<Regex>,
+    /// Whether an elided word and its apostrophe form one token when the dictionary knows it
+    /// (e. g. French `d’` in `d’avenir`), instead of being split at the apostrophe.
+    #[serde(default)]
+    pub join_elisions: bool,
 }
 
 impl Default for TokenizerLangOptions {
@@ -83,6 +87,7 @@ impl Default for TokenizerLangOptions {
             known_failures: Vec::new(),
             extra_split_chars: Vec::new(),
             extra_join_regexes: Vec::new(),
+            join_elisions: false,
         }
     }
 }
@@ -290,6 +295,11 @@ impl Tokenizer {
         }
 
         tokens.extend(split_text(&text[prev..text.len()]));
+
+        if self.lang_options.join_elisions {
+            tokens = self.join_elisions(text, tokens);
+        }
+
         tokens.into_iter().map(move |token| {
             let byte_start = (token.as_ptr() as usize)
                 .checked_sub(text.as_ptr() as usize)
@@ -297,6 +307,42 @@ impl Tokenizer {
 
             byte_start..byte_start + token.len()
         })
+    }
+
+    /// Merges a word directly followed by an apostrophe into one token when the dictionary knows
+    /// the elided form, so `d’avenir` gives `d’` and `avenir` like LanguageTool does.
+    fn join_elisions<'t>(&self, text: &'t str, tokens: Vec<&'t str>) -> Vec<&'t str> {
+        let offset = |token: &str| token.as_ptr() as usize - text.as_ptr() as usize;
+        let mut joined = Vec::with_capacity(tokens.len());
+        let mut index = 0;
+
+        while index < tokens.len() {
+            let word = tokens[index];
+            if let Some(&apostrophe) = tokens.get(index + 1) {
+                let start = offset(word);
+                let adjacent = start + word.len() == offset(apostrophe);
+                if adjacent
+                    && (apostrophe == "'" || apostrophe == "’")
+                    && word.chars().all(char::is_alphabetic)
+                {
+                    let elided = &text[start..offset(apostrophe) + apostrophe.len()];
+                    let known = self
+                        .tagger
+                        .id_word(elided.to_lowercase().into())
+                        .1
+                        .is_some();
+                    if known {
+                        joined.push(elided);
+                        index += 2;
+                        continue;
+                    }
+                }
+            }
+            joined.push(word);
+            index += 1;
+        }
+
+        joined
     }
 
     /// Tokenize the given sentence. This applies chunking and tagging, but does not do disambiguation.

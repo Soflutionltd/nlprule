@@ -1,4 +1,5 @@
 use super::engine::composition::{GraphId, MatchGraph, MatchSentence, PosMatcher};
+use crate::tokenizer::tag::PosIdInt;
 use crate::types::*;
 use crate::utils::{self, regex::Regex};
 use serde::{Deserialize, Serialize};
@@ -45,15 +46,56 @@ impl Example {
     }
 }
 
+/// Re-inflects a matched word: every reading of the token whose tag is accepted by `matcher`
+/// is synthesized again from its lemma with the target tags precomputed for that source tag.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct PosReplacer {
     pub(crate) matcher: PosMatcher,
+    /// Target tags for each source tag, indexed by the source tag id.
+    pub(crate) targets: Vec<Vec<PosIdInt>>,
 }
 
 impl PosReplacer {
-    fn apply(&self, _text: &str, _sentence: &MatchSentence) -> Option<String> {
-        // TODO: needs to be implemented with correct ordering, currently rules which would need this are disabled
-        unimplemented!()
+    fn apply(&self, text: &str, tokens: &[&Token], sentence: &MatchSentence) -> Option<String> {
+        let tagger = sentence.tagger();
+        let mut fallback: Option<String> = None;
+
+        for token in tokens {
+            for data in token.word().tags() {
+                let source = data.pos();
+                if !self.matcher.is_match(source) {
+                    continue;
+                }
+                let lemma = match data.lemma().id() {
+                    Some(lemma) => *lemma,
+                    None => continue,
+                };
+                let targets = match self.targets.get(source.id().value() as usize) {
+                    Some(targets) => targets,
+                    None => continue,
+                };
+
+                for target in targets {
+                    for form in tagger.inflect(lemma, *target) {
+                        if form != text {
+                            return Some(match_case(form, text));
+                        }
+                        fallback.get_or_insert_with(|| form.to_string());
+                    }
+                }
+            }
+        }
+
+        fallback.map(|form| match_case(&form, text))
+    }
+}
+
+/// Gives `form` the initial capital of `original`, as dictionary forms are lower case.
+fn match_case(form: &str, original: &str) -> String {
+    if original.chars().next().is_some_and(char::is_uppercase) {
+        utils::apply_to_first(form, |c| c.to_uppercase().collect())
+    } else {
+        form.to_string()
     }
 }
 
@@ -67,10 +109,12 @@ pub struct Match {
 
 impl Match {
     fn apply(&self, sentence: &MatchSentence, graph: &MatchGraph) -> Option<String> {
-        let text = graph.by_id(self.id).text(sentence);
+        let group = graph.by_id(self.id);
+        let text = group.text(sentence);
 
         let mut text = if let Some(replacer) = &self.pos_replacer {
-            replacer.apply(text, sentence)?
+            let tokens: Vec<&Token> = group.tokens(sentence).collect();
+            replacer.apply(text, &tokens, sentence)?
         } else {
             text.to_string()
         };

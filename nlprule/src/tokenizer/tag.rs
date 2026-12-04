@@ -171,6 +171,10 @@ pub(crate) struct TaggerLangOptions {
     /// Whether to retain the last tag if disambiguation leads to an empty tag.
     /// Language-specific in LT so it has to be an option.
     pub retain_last: bool,
+    /// Whether every dictionary word written with a straight apostrophe is also added with a
+    /// typographic one, and the reverse (e. g. French `d'` and `d’`).
+    #[serde(default)]
+    pub apostrophe_variants: bool,
 }
 
 impl Default for TaggerLangOptions {
@@ -180,6 +184,7 @@ impl Default for TaggerLangOptions {
             always_add_lower_tags: false,
             extra_tags: Vec::new(),
             retain_last: false,
+            apostrophe_variants: false,
         }
     }
 }
@@ -362,11 +367,15 @@ impl From<TaggerFields> for Tagger {
             }
         });
 
+        let tags = WordIdMap(tags);
+        let inflections = Tagger::build_inflections(&tags, word_store.len());
+
         Tagger {
-            tags: WordIdMap(tags),
+            tags,
             tag_store: data.tag_store,
             word_store,
             lang_options: data.lang_options,
+            inflections,
         }
     }
 }
@@ -528,9 +537,41 @@ pub struct Tagger {
     pub(crate) tag_store: BiMap<String, PosIdInt>,
     pub(crate) word_store: BiMap<String, WordIdInt>,
     pub(crate) lang_options: TaggerLangOptions,
+    /// Reverse of `tags`: maps a lemma to every `(word, pos)` pair inflected from it.
+    /// Derived from `tags` on load, never serialized.
+    pub(crate) inflections: WordIdMap<Vec<(WordIdInt, PosIdInt)>>,
 }
 
 impl Tagger {
+    /// Builds the lemma to inflected forms index from the word to tags map.
+    pub(crate) fn build_inflections(
+        tags: &WordIdMap<Vec<(WordIdInt, PosIdInt)>>,
+        n_words: usize,
+    ) -> WordIdMap<Vec<(WordIdInt, PosIdInt)>> {
+        let mut inflections: Vec<Option<Vec<(WordIdInt, PosIdInt)>>> = vec![None; n_words];
+
+        for (word_id, pairs) in tags.iter() {
+            for (lemma_id, pos_id) in pairs {
+                if let Some(slot) = inflections.get_mut(lemma_id.0 as usize) {
+                    slot.get_or_insert_with(Vec::new).push((word_id, *pos_id));
+                }
+            }
+        }
+
+        WordIdMap(inflections)
+    }
+
+    /// Returns the words inflected from `lemma` that carry the tag `pos`.
+    pub(crate) fn inflect(&self, lemma: WordIdInt, pos: PosIdInt) -> impl Iterator<Item = &str> {
+        self.inflections
+            .get(&lemma)
+            .map(|pairs| pairs.as_slice())
+            .unwrap_or(&[])
+            .iter()
+            .filter(move |(_, candidate)| *candidate == pos)
+            .map(move |(word_id, _)| self.str_for_word_id(word_id))
+    }
+
     /// Directly looks up the given word in the `tags` map and returns
     /// corresponding [WordData].
     fn get_raw(&self, word: &str) -> RawTagIter {
