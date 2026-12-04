@@ -23,6 +23,19 @@ def canonicalize(path):
     et.write_c14n(open(path, "wb"))
 
 
+def merge_extra_grammar(grammar_path, lang_code):
+    """Appends the categories of build/extra/<lang>/grammar.xml, if any, to the LanguageTool grammar."""
+    extra_path = Path(__file__).parent / "extra" / lang_code / "grammar.xml"
+    if not extra_path.exists():
+        return
+
+    grammar = ET.parse(str(grammar_path))
+    root = grammar.getroot()
+    for category in ET.parse(str(extra_path)).getroot().findall("category"):
+        root.append(category)
+    grammar.write(str(grammar_path), encoding="utf-8", xml_declaration=True)
+
+
 def copy_lt_files(out_dir, lt_dir, lang_code):
     tag_dir = out_dir / "tags"
     tag_dir.mkdir()
@@ -53,6 +66,8 @@ def copy_lt_files(out_dir, lt_dir, lang_code):
         file = ZipFile(zipfile)
         with open(dest, "wb") as f:
             f.write(file.read(str(source)))
+
+    merge_extra_grammar(out_dir / "grammar.xml", lang_code)
 
     # canonicalize XML
     for xmlfile in ["grammar.xml", "disambiguation.xml"]:

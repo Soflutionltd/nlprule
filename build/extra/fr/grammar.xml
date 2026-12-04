@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Extra French agreement rules written for nlprule by Soflution Ltd.
+They cover agreements that LanguageTool 5.2 delegated to Grammalecte and
+therefore never shipped in its own grammar.xml. make_build_dir.py merges every
+category of this file into the LanguageTool grammar of the same language.
+Licensed under MIT OR Apache-2.0, like the rest of this repository.
+-->
+<rules lang="fr">
+  <category id="CAT_ACCORDS_SOFLUTION" name="Accords">
+
+    <!-- Plural determiner followed by a noun that only exists in the singular. -->
+    <rulegroup id="SOF_DET_PLURIEL_NOM_SINGULIER" name="Déterminant pluriel et nom singulier">
+      <rule>
+        <pattern>
+          <token postag="D . p" postag_regexp="yes"/>
+          <marker>
+            <token postag="N . s" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . (p|sp)" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Après le déterminant pluriel «&#160;\1&#160;», le nom devrait être au pluriel&#160;: <suggestion><match no="2" postag="N (.) s" postag_regexp="yes" postag_replace="N $1 p"/></suggestion>.</message>
+        <example correction="enfants">Les <marker>enfant</marker> sont partis.</example>
+        <example correction="problèmes">Ce sont des <marker>problème</marker> importants.</example>
+        <example>Les enfants sont partis.</example>
+        <example>Je les porte demain.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token postag="D . p" postag_regexp="yes"/>
+          <token postag="[JN] . (p|sp)" postag_regexp="yes"/>
+          <marker>
+            <token postag="N . s" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . (p|sp)" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Après «&#160;\1 \2&#160;», le nom devrait être au pluriel&#160;: <suggestion><match no="3" postag="N (.) s" postag_regexp="yes" postag_replace="N $1 p"/></suggestion>.</message>
+        <example correction="maisons">Les belles <marker>maison</marker> du village.</example>
+        <example>Les belles maisons du village.</example>
+      </rule>
+    </rulegroup>
+
+    <!-- Singular determiner followed by a noun that only exists in the plural. -->
+    <rulegroup id="SOF_DET_SINGULIER_NOM_PLURIEL" name="Déterminant singulier et nom pluriel">
+      <rule>
+        <pattern>
+          <token postag="D . s" postag_regexp="yes"><exception postag="D . (p|sp)" postag_regexp="yes"/></token>
+          <marker>
+            <token postag="N . p" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . (s|sp)" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Après le déterminant singulier «&#160;\1&#160;», le nom devrait être au singulier&#160;: <suggestion><match no="2" postag="N (.) p" postag_regexp="yes" postag_replace="N $1 s"/></suggestion>.</message>
+        <example correction="maison">Il a vu une <marker>maisons</marker> blanche.</example>
+        <example>Il a vu une maison blanche.</example>
+        <example>Il a vu un bras cassé.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token postag="D . s" postag_regexp="yes"><exception postag="D . (p|sp)" postag_regexp="yes"/></token>
+          <token postag="[JN] . (s|sp)" postag_regexp="yes"/>
+          <marker>
+            <token postag="N . p" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . (s|sp)" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Après «&#160;\1 \2&#160;», le nom devrait être au singulier&#160;: <suggestion><match no="3" postag="N (.) p" postag_regexp="yes" postag_replace="N $1 s"/></suggestion>.</message>
+        <example correction="maison">Une belle <marker>maisons</marker> blanche.</example>
+        <example>Une belle maison blanche.</example>
+      </rule>
+    </rulegroup>
+
+    <!-- Adjective after a noun: number. -->
+    <rulegroup id="SOF_NOM_ADJ_NOMBRE" name="Accord en nombre du nom et de l’adjectif">
+      <rule>
+        <pattern>
+          <token postag="N . p" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . (s|sp)" postag_regexp="yes"/></token>
+          <marker>
+            <token postag="J (.) s" postag_regexp="yes"><exception postag="J . (p|sp)" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception></token>
+          </marker>
+        </pattern>
+        <message>L’adjectif qui suit le nom pluriel «&#160;\1&#160;» devrait être au pluriel&#160;: <suggestion><match no="2" postag="J (.) s" postag_regexp="yes" postag_replace="J [$1e] (p|sp)"/></suggestion>.</message>
+        <example correction="importants">Ce sont des problèmes <marker>important</marker>.</example>
+        <example>Ce sont des problèmes importants.</example>
+        <example>Les fenêtres grand ouvertes.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token postag="N . s" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . (p|sp)" postag_regexp="yes"/></token>
+          <marker>
+            <token postag="J (.) p" postag_regexp="yes"><exception postag="J . (s|sp)" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>L’adjectif qui suit le nom singulier «&#160;\1&#160;» devrait être au singulier&#160;: <suggestion><match no="2" postag="J (.) p" postag_regexp="yes" postag_replace="J [$1e] (s|sp)"/></suggestion>.</message>
+        <example correction="important">C’est un problème <marker>importants</marker>.</example>
+        <example>C’est un problème important.</example>
+      </rule>
+    </rulegroup>
+
+    <!-- Adjective after a noun: gender. -->
+    <rulegroup id="SOF_NOM_ADJ_GENRE" name="Accord en genre du nom et de l’adjectif">
+      <rule>
+        <pattern>
+          <token postag="N f (s|p)" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N [me] .*" postag_regexp="yes"/></token>
+          <marker>
+            <token postag="J m (s|p)" postag_regexp="yes"><exception postag="J [fe] .*" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception></token>
+          </marker>
+        </pattern>
+        <message>L’adjectif qui suit le nom féminin «&#160;\1&#160;» devrait être au féminin&#160;: <suggestion><match no="2" postag="J m (s|p)" postag_regexp="yes" postag_replace="J f $1"/></suggestion>.</message>
+        <example correction="blanche">Il a acheté une maison <marker>blanc</marker>.</example>
+        <example>Il a acheté une maison blanche.</example>
+        <example>La porte grand ouverte.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token postag="N m (s|p)" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N [fe] .*" postag_regexp="yes"/></token>
+          <marker>
+            <token postag="J f (s|p)" postag_regexp="yes"><exception postag="J [me] .*" postag_regexp="yes"/><exception postag="V .* [123] [sp]" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>L’adjectif qui suit le nom masculin «&#160;\1&#160;» devrait être au masculin&#160;: <suggestion><match no="2" postag="J f (s|p)" postag_regexp="yes" postag_replace="J m $1"/></suggestion>.</message>
+        <example correction="important">C’est un problème <marker>importante</marker>.</example>
+        <example>C’est un problème important.</example>
+      </rule>
+    </rulegroup>
+
+    <!-- Determiner + noun subject followed by a verb of the wrong number. -->
+    <rulegroup id="SOF_SUJET_NOM_VERBE" name="Accord du verbe avec un sujet nominal">
+      <antipattern>
+        <token regexp="yes">à|au|aux|de|du|des|d'|d’|par|pour|avec|sans|sur|sous|dans|entre|chez|contre|vers|et|ou|ni|que|qu'|qu’</token>
+        <token postag="D.*" postag_regexp="yes"/>
+        <token postag="N.*" postag_regexp="yes"/>
+        <token postag="V.*" postag_regexp="yes"/>
+      </antipattern>
+      <antipattern>
+        <token postag="N.*" postag_regexp="yes"/>
+        <token>des</token>
+        <token postag="N.*" postag_regexp="yes"/>
+        <token postag="V.*" postag_regexp="yes"/>
+      </antipattern>
+      <rule>
+        <pattern>
+          <token postag="D . p" postag_regexp="yes"/>
+          <token postag="N . p" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . s" postag_regexp="yes"/></token>
+          <marker>
+            <token postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 s" postag_regexp="yes"><exception postag="V .* 3 p" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Le sujet «&#160;\1 \2&#160;» est au pluriel&#160;: le verbe devrait l’être aussi, <suggestion><match no="3" postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 s" postag_regexp="yes" postag_replace="V $1$2 $3 3 p"/></suggestion>.</message>
+        <example correction="jouent">Les enfants <marker>joue</marker> dans le jardin.</example>
+        <example correction="sont">Mes parents <marker>est</marker> partis.</example>
+        <example>Les enfants jouent dans le jardin.</example>
+        <example>Le père des enfants joue dans le jardin.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token postag="D . s" postag_regexp="yes"><exception postag="D . (p|sp)" postag_regexp="yes"/></token>
+          <token postag="N . s" postag_regexp="yes"><exception regexp="yes">grand|demi|mi|nu|feu|possible</exception><exception postag="N . (p|sp)" postag_regexp="yes"/></token>
+          <marker>
+            <token postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 p" postag_regexp="yes"><exception postag="V .* 3 s" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Le sujet «&#160;\1 \2&#160;» est au singulier&#160;: le verbe devrait l’être aussi, <suggestion><match no="3" postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 p" postag_regexp="yes" postag_replace="V $1$2 $3 3 s"/></suggestion>.</message>
+        <example correction="mange">Le chat <marker>mangent</marker> la souris.</example>
+        <example>Le chat mange la souris.</example>
+        <example>Le chat et la souris mangent ensemble.</example>
+      </rule>
+    </rulegroup>
+
+    <!-- Subject pronoun, one or two object pronouns, then a verb of the wrong person. -->
+    <rulegroup id="SOF_PRONOM_CLITIQUES_VERBE" name="Accord du verbe après des pronoms compléments">
+      <rule>
+        <pattern>
+          <token regexp="yes">je|j'|j’</token>
+          <token regexp="yes">me|m'|m’|te|t'|t’|se|s'|s’|le|la|l'|l’|les|lui|leur|nous|vous|y|en</token>
+          <marker>
+            <token postag="V (avoir |etre )?(ind|con) ([a-z]+) [23] s" postag_regexp="yes"><exception postag="V .* 1 s" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Avec «&#160;\1&#160;», le verbe se conjugue à la première personne&#160;: <suggestion><match no="3" postag="V (avoir |etre )?(ind|con) ([a-z]+) [23] s" postag_regexp="yes" postag_replace="V $1$2 $3 1 s"/></suggestion>.</message>
+        <example correction="suis">Je vous <marker>est</marker> reconnaissant.</example>
+        <example>Je vous suis reconnaissant.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token regexp="yes">je|j'|j’</token>
+          <token regexp="yes">me|m'|m’|te|t'|t’|se|s'|s’|nous|vous</token>
+          <token regexp="yes">le|la|l'|l’|les|lui|leur|y|en</token>
+          <marker>
+            <token postag="V (avoir |etre )?(ind|con) ([a-z]+) [23] s" postag_regexp="yes"><exception postag="V .* 1 s" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Avec «&#160;\1&#160;», le verbe se conjugue à la première personne&#160;: <suggestion><match no="4" postag="V (avoir |etre )?(ind|con) ([a-z]+) [23] s" postag_regexp="yes" postag_replace="V $1$2 $3 1 s"/></suggestion>.</message>
+        <example correction="ai">Je vous l’<marker>a</marker> envoyé.</example>
+        <example>Je vous l’ai envoyé.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token>tu</token>
+          <token regexp="yes">me|m'|m’|te|t'|t’|le|la|l'|l’|les|lui|leur|nous|y|en</token>
+          <marker>
+            <token postag="V (avoir |etre )?(ind|con) ([a-z]+) [13] s" postag_regexp="yes"><exception postag="V .* 2 s" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Avec «&#160;tu&#160;», le verbe se conjugue à la deuxième personne&#160;: <suggestion><match no="3" postag="V (avoir |etre )?(ind|con) ([a-z]+) [13] s" postag_regexp="yes" postag_replace="V $1$2 $3 2 s"/></suggestion>.</message>
+        <example correction="fais">Tu me <marker>fait</marker> rire.</example>
+        <example>Tu me fais rire.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token regexp="yes">il|elle|on</token>
+          <token regexp="yes">me|m'|m’|te|t'|t’|se|s'|s’|le|la|l'|l’|les|lui|leur|nous|vous|y|en</token>
+          <marker>
+            <token postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 p" postag_regexp="yes"><exception postag="V .* 3 s" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Avec «&#160;\1&#160;», le verbe se conjugue au singulier&#160;: <suggestion><match no="3" postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 p" postag_regexp="yes" postag_replace="V $1$2 $3 3 s"/></suggestion>.</message>
+        <example correction="a">Il nous <marker>ont</marker> aidés.</example>
+        <example>Il nous a aidés.</example>
+      </rule>
+      <rule>
+        <pattern>
+          <token regexp="yes">ils|elles</token>
+          <token regexp="yes">me|m'|m’|te|t'|t’|se|s'|s’|le|la|l'|l’|les|lui|leur|nous|vous|y|en</token>
+          <marker>
+            <token postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 s" postag_regexp="yes"><exception postag="V .* 3 p" postag_regexp="yes"/></token>
+          </marker>
+        </pattern>
+        <message>Avec «&#160;\1&#160;», le verbe se conjugue au pluriel&#160;: <suggestion><match no="3" postag="V (avoir |etre )?(ind|con) ([a-z]+) 3 s" postag_regexp="yes" postag_replace="V $1$2 $3 3 p"/></suggestion>.</message>
+        <example correction="ont">Ils nous <marker>a</marker> aidés.</example>
+        <example>Ils nous ont aidés.</example>
+      </rule>
+    </rulegroup>
+
+    <!-- Hypothetical "si" followed by a conditional. -->
+    <rulegroup id="SOF_SI_CONDITIONNEL" name="Si suivi du conditionnel">
+      <antipattern>
+        <token postag="V.*" postag_regexp="yes"/>
+        <token>si</token>
+      </antipattern>
+      <rule>
+        <pattern>
+          <token>si</token>
+          <token regexp="yes">j'|j’|tu|il|elle|on|nous|vous|ils|elles</token>
+          <marker>
+            <token postag="V (avoir |etre )?con pres ([123]) ([sp])" postag_regexp="yes"/>
+          </marker>
+        </pattern>
+        <message>Après «&#160;si&#160;» hypothétique, on emploie l’imparfait plutôt que le conditionnel&#160;: <suggestion><match no="3" postag="V (avoir |etre )?con pres ([123]) ([sp])" postag_regexp="yes" postag_replace="V $1ind impa $2 $3"/></suggestion>.</message>
+        <example correction="avais">Si j’<marker>aurais</marker> su, je serais venu.</example>
+        <example>Si j’avais su, je serais venu.</example>
+        <example>Je me demande si j’aurais le temps.</example>
+      </rule>
+    </rulegroup>
+
+  </category>
+</rules>

@@ -111,3 +111,18 @@ python build/make_build_dir.py \
 Note for Spanish: `disambiguation.xml` is currently manually postprocessed by removing an invalid `<marker>` in `POS_N` and changing one rule ([commit](https://github.com/languagetool-org/languagetool/commit/9a304428341f34e347fc4bef2a4c7c6f03bf1403)). `grammar.xml` is manually postprocessed by fixing the match reference for `EN_TORNO`. These issues will be fixed in the next LanguageTool release.
 
 The POS dict can be downloaded from https://mvnrepository.com/artifact/org.softcatala/spanish-pos-dict (download the latest version and unzip the `.jar`).
+
+#### French
+
+```bash
+python build/make_build_dir.py \
+    --lt_dir=$LT_PATH \
+    --lang_code=fr \
+    --tag_dict_path=$HOME/Downloads/nlprule/french-pos-dict/org/languagetool/resource/fr/french.dict \
+    --tag_info_path=$HOME/Downloads/nlprule/french-pos-dict/org/languagetool/resource/fr/french.info \
+    --out_dir=data/fr
+```
+
+The POS dict is `libs/french-pos-dict.jar` of the LanguageTool desktop download (unzip the `.jar`). The download is at https://languagetool.org/download/archive/.
+
+`make_build_dir.py` appends the categories of `build/extra/<lang>/grammar.xml` to the LanguageTool grammar. For French it adds agreement rules (determiner and noun, noun and adjective, subject and verb) that LanguageTool delegated to Grammalecte and never shipped in its own `grammar.xml`.
